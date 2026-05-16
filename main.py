@@ -10,11 +10,15 @@ from keyboards import keyboard
 
 bot = None
 dp = Dispatcher()
+session = None
 
 
 async def get_config():
-    with open('config.json', 'r') as file:
-        config = json.load(file)
+    try:
+        with open('config.json', 'r') as file:
+            config = json.load(file)
+    except Exception as e:
+        return None
     return config
 
 
@@ -32,27 +36,45 @@ async def send_message(text : str, keyboard = None):
 
 async def main():
     config = await get_config()
-    global bot, dp
-    if (config.get('PROXY') is None) or (config.get('TOKEN') is None):
-        print('Ошибка конфигурации, нет ТОКЕНА или ПРОКСИ')
+    if config is None:
+        print('Ошибка: Не удалось загрузить config.json проверьте его наличие')
         return
-    session = AiohttpSession(proxy=config['PROXY'])
-    bot = Bot(token=config['TOKEN'], session=session)
+    global bot, dp, session
+    if (config.get('PROXY') is None) or (config.get('TOKEN') is None):
+        print('Ошибка: нет ТОКЕНА или ПРОКСИ')
+        return
+    try: #Обработка ошибок токена и прокси
+        session = AiohttpSession(proxy=config['PROXY'])
+        bot = Bot(token=config['TOKEN'], session=session)
+        me = await bot.get_me()
+        print('Бот запущен')
+    except Exception as e:
+        if 'Unauthorized' in str(e) or '401' in str(e):
+            print('Ошибка: Неправильный токен бота')
+        else:
+            print('Ошибка: Прокси неотвечает попробуйте снова или используйте другой прокси')
+        if session:
+            await session.close()
+        return
     dp.include_router(router=router)
     handlers.dispatcher = dp
     handlers.bot = bot
-    print('Бот запущен')
+    handlers.session = session
     await send_message('Бот прогрузился', keyboard=keyboard)
     await dp.start_polling(bot)
 
 
 def set_status_false():
-    with open('config.json', 'r') as file:
-        config = json.load(file)
-    config['STATUS'] = False
-    with open('config.json', 'w') as file:
-        json.dump(config, file, indent=2)
-    print('Бот выключен')
+    try:
+        with open('config.json', 'r') as file:
+            config = json.load(file)
+        config['STATUS'] = False
+        with open('config.json', 'w') as file:
+            json.dump(config, file, indent=2)
+    except Exception as e:
+        pass
+    finally:
+        print('Бот выключен')
 
 
 if __name__ == '__main__':

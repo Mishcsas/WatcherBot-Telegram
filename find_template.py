@@ -63,5 +63,5 @@ def get_best_match():
         if best_match['confidence'] >= trigger:
             return best_match
         time.sleep(0.5)
-    return None
+    return None #Вернет None только если его выключили через кнопку
 

@@ -13,6 +13,7 @@ import pyautogui
 router = Router()
 dispatcher = None
 bot = None
+session = None
 current_best_match = None
 
 class UserStates(StatesGroup):
@@ -61,14 +62,17 @@ async def cmd_on(message : Message):
         config['STATUS'] = True
         await save_config(config=config)
         best_match = await asyncio.to_thread(get_best_match)
-        if best_match == 'Ошибка загрузки изображения':
+        if best_match == 'Ошибка загрузки изображения': #Ошибка изображения
             await message.answer('❌Ошибка загрузки изображения')
-        elif best_match is not None:
+            config['STATUS'] = False
+            await save_config(config=config)
+        elif best_match is not None: #Проверка что он вернул то что надо
             config['STATUS'] = False
             await save_config(config=config)
             global current_best_match
             current_best_match = best_match
             await message.answer('Кнопка найдена', reply_markup=keyboard_inline)
+        #Вернет None только если его выключили через кнопку
 
 
 @router.message(Command('off'))
@@ -117,9 +121,8 @@ async def cmd_exit(message : Message):
     await message.answer('✅Бот выключен')
     await dispatcher.stop_polling()
     await bot.session.close()
-    # config = await get_config() #Поменять статус
-    # config['STATUS'] = False
-    # await save_config(config=config)
+    await session.close()
+
 
 @router.callback_query(F.data == 'press')
 async def press_templates(callback : CallbackQuery):
