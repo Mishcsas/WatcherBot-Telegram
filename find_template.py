@@ -17,6 +17,12 @@ def get_status():
     return bool(config.get('STATUS', 0))
 
 
+def get_time():
+    with open('config.json', 'r') as file:
+        config = json.load(file)
+    return bool(config.get('TIME', 0.5))
+
+
 def check_templates(img = None):
     template = cv2.imread('template.png')
     if (img is None or template is None):
@@ -62,6 +68,7 @@ def get_best_match():
             return 'Ошибка загрузки изображения'
         if best_match['confidence'] >= trigger:
             return best_match
-        time.sleep(0.5)
+        waiting_time = get_time()
+        time.sleep(waiting_time)
     return None #Вернет None только если его выключили через кнопку
 
